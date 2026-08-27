@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Floral Weather & History</title>
+  
+  <!-- Leaflet Map Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Floral Typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,500&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tone.js for Sound Effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --primary-green: #2E7D32;
+      --accent-pink: #FF4081;
+      --text-dark: #1B5E20;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --popup-bg: rgba(249, 246, 240, 0.98);
+    }
+
+    body { 
+      margin: 0; 
+      padding: 0; 
+      overflow: hidden; 
+      font-family: 'Quicksand', sans-serif;
+      background-color: #f9f6f0;
+    }
+    
+    /* Interactive Map Background */
+    #map {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1; 
+      cursor: crosshair;
+    }
+
+    /* UI Overlay Layer */
+    #ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none; /* Let map clicks pass through */
+      display: flex;
+      align-items: center;
+      padding-left: 5%;
+    }
+
+    /* Main Weather Card */
+    .weather-card {
+      pointer-events: auto; /* Re-enable clicks on the card */
+      background: var(--card-bg);
+      width: 360px;
+      padding: 30px;
+      border-radius: 24px;
+      box-shadow: 0 12px 35px rgba(46, 125, 50, 0.2);
+      border: 2px solid rgba(46, 125, 50, 0.1);
+      text-align: center;
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease;
+    }
+
+    @media (max-width: 768px) {
+      #ui-layer { justify-content: center; padding-left: 0; }
+      .weather-card { width: 85%; max-width: 360px; }
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: var(--primary-green);
+      margin: 0 0 10px 0;
+      font-size: 28px;
+    }
+
+    .location-name {
+      color: var(--text-dark);
+      font-weight: 600;
+      font-size: 18px;
+      margin-bottom: 15px;
+      min-height: 22px;
+    }
+
+    .date-picker {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--primary-green);
+      background: rgba(46, 125, 50, 0.1);
+      border: 1px solid rgba(46, 125, 50, 0.2);
+      padding: 8px 12px;
+      border-radius: 12px;
+      outline: none;
+      cursor: pointer;
+      width: 80%;
+      text-align: center;
+      margin-bottom: 20px;
+      transition: all 0.2s;
+    }
+
+    .date-picker:hover {
+      background: rgba(46, 125, 50, 0.15);
+    }
+
+    .temp {
+      font-size: 64px;
+      font-weight: 700;
+      color: var(--accent-pink);
+      margin: 10px 0;
+      line-height: 1;
+    }
+
+    .condition {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 5px;
+    }
+
+    .wind {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 25px;
+    }
+
+    button {
+      background-color: var(--accent-pink);
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 30px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 15px rgba(255, 64, 129, 0.3);
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background-color: #F50057;
+    }
+
+    /* LERP Popup Layer */
+    #lerp-popup {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--popup-bg);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      /* Initial state handled by JS Lerp */
+      transform: translateY(100%); 
+    }
+
+    .popup-title {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: var(--primary-green);
+      font-size: 42px;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .gallery {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    .high-res-img {
+      width: 100%;
+      max-width: 900px;
+      height: 60vh;
+      object-fit: cover;
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      border: 4px solid var(--accent-pink);
+      transition: opacity 0.3s ease;
+    }
+
+    .close-btn {
+      position: absolute;
+      bottom: 40px;
+      background-color: var(--primary-green);
+      box-shadow: 0 6px 15px rgba(46, 125, 50, 0.3);
+    }
+    
+    .close-btn:hover { background-color: #1B5E20; }
+
+    @media (max-width: 768px) {
+      .popup-title { font-size: 32px; margin-bottom: 20px; }
+      .high-res-img { height: 50vh; }
+    }
+
+    /* Map Marker Styling */
+    .floral-marker {
+      background-color: var(--accent-pink);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 4px 10px rgba(255, 64, 129, 0.5);
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Background Map -->
+  <div id="map"></div>
+  
+  <!-- UI Layer Over Map -->
+  <div id="ui-layer">
+    <div class="weather-card">
+      <h1>Floral Forecast</h1>
+      <div class="location-name" id="location-name">Busan, South Korea</div>
+      
+      <!-- Date Picker for History & Forecast -->
+      <input type="date" id="date-picker" class="date-picker">
+      
+      <div class="temp" id="temp-display">--°C</div>
+      <div class="condition" id="condition-display">Loading Atmosphere...</div>
+      <div class="wind" id="wind-display">Wind: -- km/h</div>
+      
+      <button onclick="triggerLerpUp()">View Atmosphere</button>
+    </div>
+  </div>
+
+  <!-- The Lerp Animation Popup -->
+  <div id="lerp-popup">
+    <div class="popup-title">Atmospheric State</div>
+    <div class="gallery">
+      <img id="weather-hd-img" class="high-res-img" src="https://images.unsplash.com/photo-1601297183314-c09d33f524e1?auto=format&fit=crop&w=1920&q=90" alt="High Res Weather View">
+    </div>
+    <button class="close-btn" onclick="triggerLerpDown()">Close Gallery</button>
+  </div>
+
+  <script>
+    let currentLat = 35.1028;
+    let currentLng = 129.0403;
+    let marker;
+
+    let audioInitialized = false;
+    let currentAmbient = null;
+    let currentWeatherType = 'clear';
+    let clickSynth, rainSynth, windSynth, sunSynth;
+
+    // Initialize Leaflet Map
+    const map = L.map('map', { zoomControl: false }).setView([currentLat, currentLng], 11);
+    
+    // OpenStreetMap standard tiles (Fully open and free)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Custom Floral Marker
+    const floralIcon = L.divIcon({
+      className: '', // Clear default
+      html: `<div class="floral-marker"></div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+    
+    marker = L.marker([currentLat, currentLng], { icon: floralIcon }).addTo(map);
+
+    const datePicker = document.getElementById('date-picker');
+    
+    // Setup Date Constraints (Open-Meteo allows past 90 days and 7 days forecast)
+    const today = new Date();
+    const minDate = new Date(today);
+    minDate.setDate(today.getDate() - 90);
+    const maxDate = new Date(today);
+    maxDate.setDate(today.getDate() + 7);
+
+    // Helper to format date to YYYY-MM-DD in local time
+    function formatDate(dateObj) {
+      const offset = dateObj.getTimezoneOffset();
+      const localDate = new Date(dateObj.getTime() - (offset*60*1000));
+      return localDate.toISOString().split('T')[0];
+    }
+
+    datePicker.min = formatDate(minDate);
+    datePicker.max = formatDate(maxDate);
+    datePicker.value = formatDate(today);
+
+    // Listen for Date Changes
+    datePicker.addEventListener('change', async () => {
+      await initAudio();
+      playClick();
+      fetchData(currentLat, currentLng, datePicker.value);
+    });
+
+    map.on('click', async (e) => {
+      await initAudio();
+      playClick();
+      
+      currentLat = e.latlng.lat;
+      currentLng = e.latlng.lng;
+      
+      // Move marker and pan slightly
+      marker.setLatLng([currentLat, currentLng]);
+      map.panTo([currentLat, currentLng], { animate: true, duration: 0.5 });
+      
+      // Update UI loading state
+      document.getElementById('location-name').innerText = "Discovering location...";
+      document.getElementById('temp-display').innerText = "--°C";
+      
+      // Fetch new data
+      await fetchLocationName(currentLat, currentLng);
+      await fetchData(currentLat, currentLng, datePicker.value);
+    });
+
+    // Free Reverse Geocoding via OpenStreetMap
+    async function fetchLocationName(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+        const data = await res.json();
+        
+        let locName = data.address.city || data.address.town || data.address.village || data.address.country;
+        if (!locName && data.name) locName = data.name;
+        
+        document.getElementById('location-name').innerText = locName || "Selected Location";
+      } catch (err) {
+        document.getElementById('location-name').innerText = `Lat: ${lat.toFixed(2)}, Lng: ${lng.toFixed(2)}`;
+      }
+    }
+
+    // Unified Open-Meteo API Fetcher for History & Forecast
+    async function fetchData(lat, lng, dateStr) {
+      try {
+        // Using Open-Meteo forecast endpoint which conveniently supports historical queries 
+        // up to 3 months via start_date and end_date
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&start_date=${dateStr}&end_date=${dateStr}&daily=temperature_2m_max,wind_speed_10m_max,weathercode&timezone=auto`;
+        
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API Error");
+        const data = await res.json();
+
+        // Extract the single day's data
+        const maxTemp = data.daily.temperature_2m_max[0];
+        const wind = data.daily.wind_speed_10m_max[0];
+        const code = data.daily.weathercode[0];
+
+        // Update UI Text
+        document.getElementById('temp-display').innerText = `${Math.round(maxTemp)}°C`;
+        document.getElementById('wind-display').innerText = `Max Wind: ${wind} km/h`;
+
+        // Map Weather Codes & Update Gallery Images
+        updateAtmosphereVisuals(code);
+
+      } catch (error) {
+        console.error(error);
+        document.getElementById('condition-display').innerText = "Data Unavailable";
+      }
+    }
+
+    function updateAtmosphereVisuals(code) {
+      let conditionText = "Clear Sky";
+      let weatherUrl = "https://images.unsplash.com/photo-1601297183314-c09d33f524e1?auto=format&fit=crop&w=1920&q=90"; // Clear
+      currentWeatherType = 'clear';
+
+      if (code >= 1 && code <= 3) {
+        conditionText = "Partly Cloudy";
+        weatherUrl = "https://images.unsplash.com/photo-1534088568595-a066f410cbda?auto=format&fit=crop&w=1920&q=90"; // Cloudy
+        currentWeatherType = 'cloudy';
+      } else if (code >= 45 && code <= 99) {
+        conditionText = "Rain / Stormy";
+        weatherUrl = "https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=1920&q=90"; // Rain
+        currentWeatherType = 'rain';
+      }
+
+      document.getElementById('condition-display').innerText = conditionText;
+
+      // Update the single high-res image with a smooth fade
+      const hdImg = document.getElementById('weather-hd-img');
+      hdImg.style.opacity = 0;
+      setTimeout(() => {
+        hdImg.src = weatherUrl;
+        hdImg.style.opacity = 1;
+      }, 300);
+    }
+
+    const popupEl = document.getElementById('lerp-popup');
+    let popupY = 100; // 100% (hidden off bottom)
+    let targetPopupY = 100;
+
+    // The Mathematical Lerp Function
+    function lerp(start, end, factor) {
+      return start + (end - start) * factor;
+    }
+
+    function renderLerp() {
+      // Move a percentage closer to the target every frame
+      popupY = lerp(popupY, targetPopupY, 0.08);
+      
+      // Apply CSS transform
+      popupEl.style.transform = `translateY(${popupY}%)`;
+      
+      // Continuous loop
+      requestAnimationFrame(renderLerp);
+    }
+
+    async function initAudio() {
+      if (audioInitialized) return;
+      await Tone.start();
+
+      // UI Click Sound
+      clickSynth = new Tone.Synth({
+        oscillator: { type: 'sine' },
+        envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+      }).toDestination();
+      clickSynth.volume.value = -12;
+
+      // Pink Noise for Rain
+      rainSynth = new Tone.Noise("pink");
+      const rainFilter = new Tone.Filter(800, "lowpass").toDestination();
+      rainSynth.connect(rainFilter);
+      rainSynth.volume.value = -15;
+
+      // Brown Noise for Wind / Cloudy days
+      windSynth = new Tone.Noise("brown");
+      const windFilter = new Tone.Filter(400, "lowpass").toDestination();
+      windSynth.connect(windFilter);
+      windSynth.volume.value = -10;
+
+      // Synthesized Chord for Clear Skies
+      sunSynth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.5, decay: 2, sustain: 0.5, release: 2 }
+      }).toDestination();
+      sunSynth.volume.value = -15;
+
+      audioInitialized = true;
+    }
+
+    function playClick() {
+      if (audioInitialized && clickSynth) {
+        clickSynth.triggerAttackRelease("E5", "16n");
+      }
+    }
+
+    function playAmbient(weatherType) {
+      if (!audioInitialized) return;
+      stopAmbient();
+
+      if (weatherType === 'clear') {
+        // A bright sunny chord
+        sunSynth.triggerAttackRelease(["C4", "E4", "G4", "B4"], "2m");
+        currentAmbient = null; // No continuous loop to stop later
+      } else if (weatherType === 'cloudy') {
+        windSynth.start();
+        currentAmbient = windSynth;
+      } else if (weatherType === 'rain') {
+        rainSynth.start();
+        currentAmbient = rainSynth;
+      }
+    }
+
+    function stopAmbient() {
+      if (currentAmbient) {
+        currentAmbient.stop();
+        currentAmbient = null;
+      }
+    }
+
+    // Button triggers
+    async function triggerLerpUp() { 
+      await initAudio();
+      playClick();
+      playAmbient(currentWeatherType);
+      targetPopupY = 0; 
+    }
+    
+    function triggerLerpDown() { 
+      playClick();
+      stopAmbient();
+      targetPopupY = 100; 
+    }
+
+    // Initialize data on load
+    fetchLocationName(currentLat, currentLng);
+    fetchData(currentLat, currentLng, datePicker.value);
+    
+    // Start Animation Loop
+    requestAnimationFrame(renderLerp);
+
+  </script>
+</body>
+</html>
