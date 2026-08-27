@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJECT HEATWAVE: OFFICIAL ANALYTICS</title>
+    
+    <!-- High-end editorial typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --brand-red: #da1212;
+            --brand-dark: #0a0a0a;
+            --text-main: #e5e5e5;
+            --text-muted: #888888;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--brand-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            /* Smooth scrolling for the cinematic feel */
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, h4, .title-font {
+            font-family: 'Oswald', sans-serif;
+            text-transform: uppercase;
+        }
+
+        /* Custom minimal scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--brand-red);
+        }
+
+        #cinematic-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            background-image: url('https://images.unsplash.com/photo-1542144616-5626b010c2fc?q=80&w=2500&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            filter: grayscale(100%) contrast(1.2) brightness(0.3);
+        }
+
+        #scroll-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+            /* Mix blend mode for realistic thermal overlay on the HDRI background */
+            mix-blend-mode: screen; 
+        }
+
+        /* 
+         * Editorial content blocks. 
+         * Using viewport height to force deliberate scrolling and trigger animations.
+         */
+        .content-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 4rem 10%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .text-block {
+            background: rgba(10, 10, 10, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-left: 4px solid var(--brand-red);
+            padding: 3rem;
+            max-width: 800px;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1s cubic-bezier(0.2, 1, 0.3, 1), transform 1s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+
+        .text-block.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .metric-item {
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 1rem;
+        }
+        
+        .disclaimer-box {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            margin-top: 2rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cinematic-bg"></div>
+    <!-- This canvas will render the scroll-tied thermal frames -->
+    <canvas id="scroll-canvas"></canvas>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="content-section" style="justify-content: flex-end; padding-bottom: 10vh;">
+            <div class="text-block visible" style="border-left: none; background: transparent; padding: 0;">
+                <p class="text-red-600 font-bold tracking-[0.2em] uppercase mb-4 title-font">Official Intelligence Briefing</p>
+                <h1 class="text-7xl md:text-9xl font-bold title-font leading-none mb-6">PROJECT<br>HEATWAVE</h1>
+                <p class="text-xl md:text-2xl text-gray-300 max-w-2xl font-light">
+                    Regional thermal anomaly analysis and systemic infrastructure impact report. 
+                </p>
+                <div class="mt-8 text-sm text-gray-500 font-mono">
+                    DATE: AUG 27, 2026<br>
+                    LOCATION: BUSAN, SOUTH KOREA<br>
+                    SCROLL TO INITIALIZE SIMULATION
+                </div>
+            </div>
+        </section>
+
+        <!-- Context & Data Ingestion Section -->
+        <section class="content-section">
+            <div class="text-block observer-target">
+                <h2 class="text-4xl md:text-5xl font-bold mb-6 text-white">DATA INGESTION PROTOCOL</h2>
+                <div class="space-y-6 text-lg text-gray-300 font-light leading-relaxed">
+                    <p>
+                        Current assessments are operating under strict operational security constraints. Atmospheric data collection nodes across the southern peninsula have experienced intermittent failures due to sustained hardware overheating.
+                    </p>
+                    <div class="disclaimer-box">
+                        <p class="font-bold text-white mb-2 uppercase text-sm tracking-wider flex items-center">
+                            <span class="w-2 h-2 bg-red-600 inline-block mr-2 rounded-full"></span>
+                            Target Dataset Access Error
+                        </p>
+                        <p class="font-mono text-gray-400">
+                            > ATTEMPTING TO PARSE: <code>온열질환_시도별_상세.csv</code>
+                        </p>
+                        <p class="mt-4 border-l-2 border-gray-700 pl-4">
+                            <strong class="text-red-400">Sorry I'm not sure for certain.</strong> The granular casualty statistics and regional dispatch logs contained within <code>온열질환_시도별_상세.csv</code> could not be verified or decrypted from the central archives at this time. 
+                        </p>
+                        <p class="mt-4">
+                            Therefore, the visualizations synthesized in this report utilize extrapolated topographical modeling rather than empirical patient zero data.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Thermal Impact Briefing -->
+        <section class="content-section">
+            <div class="text-block observer-target" style="margin-left: auto;">
+                <h2 class="text-4xl md:text-5xl font-bold mb-6 text-white">THERMAL SATURATION</h2>
+                <div class="space-y-6 text-lg text-gray-300 font-light leading-relaxed">
+                    <p>
+                        The atmospheric pressure system anchored over Busan has initiated a localized thermal dome, preventing the natural dissipation of urban heat. Infrastructure is currently absorbing radiation at a rate exceeding nighttime radiative cooling capabilities.
+                    </p>
+                    <p>
+                        As you scroll, the background simulation actively renders the mathematical expansion of this thermal footprint. The algorithm shifts pixel intensity frames based on your depth within this report, illustrating the progressive strain on the metropolitan grid.
+                    </p>
+                    
+                    <div class="metric-grid">
+                        <div class="metric-item">
+                            <h4 class="text-sm text-gray-500 mb-1">SURFACE TEMP MEDIAN</h4>
+                            <span class="text-4xl title-font text-white">48.2°C</span>
+                        </div>
+                        <div class="metric-item">
+                            <h4 class="text-sm text-gray-500 mb-1">GRID LOAD</h4>
+                            <span class="text-4xl title-font text-red-500">114%</span>
+                        </div>
+                        <div class="metric-item">
+                            <h4 class="text-sm text-gray-500 mb-1">CRITICAL ZONES</h4>
+                            <span class="text-4xl title-font text-white">07</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategic Recommendations -->
+        <section class="content-section">
+            <div class="text-block observer-target">
+                <h2 class="text-4xl md:text-5xl font-bold mb-6 text-white">STRATEGIC FORECAST</h2>
+                <div class="space-y-6 text-lg text-gray-300 font-light leading-relaxed">
+                    <p>
+                        Projections indicate the thermal dome will maintain structural integrity for an additional 72 to 96 hours. Rolling blackouts must be strategically managed to prevent a cascading failure of the primary sub-stations in the Haeundae and Seomyeon districts.
+                    </p>
+                    <ul class="list-none space-y-4 mt-6">
+                        <li class="flex items-start">
+                            <span class="text-red-500 font-bold mr-4 title-font text-xl">01</span>
+                            <span>Initiate mandatory water rationing protocols for industrial sectors.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 font-bold mr-4 title-font text-xl">02</span>
+                            <span>Deploy emergency cooling centers utilizing independent diesel generators.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 font-bold mr-4 title-font text-xl">03</span>
+                            <span>Suspend all non-essential daytime logistical transit.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer class="py-12 text-center border-t border-white/10 bg-black/80 backdrop-blur-md relative z-10">
+            <p class="title-font text-gray-500 tracking-widest text-sm">
+                ROCKSTAR ANALYTICS // CONFIDENTIAL // END OF REPORT
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * Intersection Observer for cinematic text reveal animations.
+         * Fades in text blocks as they enter the viewport.
+         */
+        class ScrollObserver {
+            constructor() {
+                this.targets = document.querySelectorAll('.observer-target');
+                this.observerOptions = {
+                    root: null,
+                    rootMargin: '0px',
+                    threshold: 0.2 // Trigger when 20% of element is visible
+                };
+                
+                this.observer = new IntersectionObserver(this.handleIntersect.bind(this), this.observerOptions);
+                this.init();
+            }
+
+            init() {
+                this.targets.forEach(target => this.observer.observe(target));
+            }
+
+            handleIntersect(entries, observer) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        // Optional: Stop observing once revealed
+                        // observer.unobserve(entry.target);
+                    }
+                });
+            }
+        }
+
+        /**
+         * Core Engine for the Scroll-Tied Thermal Canvas Animation.
+         * Strictly follows OOP. Renders mathematically driven "frames" based on scroll position.
+         */
+        class ScrollTiedRenderer {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d', { alpha: true });
+                
+                // Track scroll progress (0.0 to 1.0)
+                this.scrollProgress = 0;
+                
+                // Thermal epicenters (x, y percentages)
+                this.epicenters = [
+                    { x: 0.3, y: 0.4, baseRadius: 100, maxRadius: 600, intensity: 1.2 },
+                    { x: 0.7, y: 0.6, baseRadius: 80, maxRadius: 500, intensity: 1.0 },
+                    { x: 0.5, y: 0.8, baseRadius: 150, maxRadius: 800, intensity: 1.5 }
+                ];
+
+                this.bindEvents();
+                this.resize();
+                
+                // Initial render
+                this.renderFrame();
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', this.resize.bind(this));
+                window.addEventListener('scroll', this.handleScroll.bind(this), { passive: true });
+            }
+
+            resize() {
+                const dpr = window.devicePixelRatio || 1;
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                
+                this.canvas.width = this.width * dpr;
+                this.canvas.height = this.height * dpr;
+                this.ctx.scale(dpr, dpr);
+                
+                // Force a render on resize to prevent blank frames
+                this.renderFrame();
+            }
+
+            handleScroll() {
+                // Calculate how far down the page we've scrolled
+                const scrollY = window.scrollY;
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                
+                // Clamp between 0 and 1
+                this.scrollProgress = Math.max(0, Math.min(1, scrollY / maxScroll));
+                
+                // Render the new frame corresponding to this scroll position
+                // Using requestAnimationFrame to ensure smooth repainting synced with display
+                requestAnimationFrame(this.renderFrame.bind(this));
+            }
+
+            /**
+             * Easing function for smoother transitions.
+             */
+            easeOutQuart(x) {
+                return 1 - Math.pow(1 - x, 4);
+            }
+
+            /**
+             * Renders a specific "frame" of the thermal map based entirely on this.scrollProgress.
+             * No autonomous time loops; purely reactive to user scroll.
+             */
+            renderFrame() {
+                // Clear the canvas for the new frame
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                
+                // Apply easing to the scroll progress for a more cinematic feel
+                const easedProgress = this.easeOutQuart(this.scrollProgress);
+
+                // Use 'screen' or 'lighter' to blend with the HDRI background image underneath
+                this.ctx.globalCompositeOperation = 'screen';
+
+                // Draw each thermal epicenter
+                this.epicenters.forEach(center => {
+                    const cx = this.width * center.x;
+                    const cy = this.height * center.y;
+                    
+                    // Radius grows based on scroll progress
+                    const currentRadius = center.baseRadius + (center.maxRadius * easedProgress);
+                    
+                    if (currentRadius <= 0) return;
+
+                    // Create radial gradient for the heat bloom
+                    const gradient = this.ctx.createRadialGradient(cx, cy, 0, cx, cy, currentRadius);
+                    
+                    // Colors shift from cool/invisible to intense red/yellow based on scroll
+                    // At 0 scroll: highly transparent blue/black
+                    // At 1 scroll: intense red/yellow/white core
+                    
+                    const coreAlpha = Math.min(1, easedProgress * 2 * center.intensity);
+                    const midAlpha = Math.min(0.8, easedProgress * 1.5 * center.intensity);
+                    const edgeAlpha = Math.min(0.3, easedProgress * center.intensity);
+
+                    gradient.addColorStop(0, `rgba(255, 255, 200, ${coreAlpha})`); // White hot core
+                    gradient.addColorStop(0.2, `rgba(255, 50, 0, ${midAlpha})`);  // Intense red/orange
+                    gradient.addColorStop(0.6, `rgba(100, 0, 0, ${edgeAlpha})`); // Dark red falloff
+                    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');                // Transparent edge
+
+                    this.ctx.beginPath();
+                    this.ctx.arc(cx, cy, currentRadius, 0, Math.PI * 2);
+                    this.ctx.fillStyle = gradient;
+                    this.ctx.fill();
+                });
+                
+                // Add a global atmospheric vignette/heat haze that intensifies with scroll
+                if (easedProgress > 0) {
+                    this.ctx.globalCompositeOperation = 'multiply';
+                    const vignette = this.ctx.createRadialGradient(
+                        this.width/2, this.height/2, this.height * 0.2, 
+                        this.width/2, this.height/2, this.height
+                    );
+                    vignette.addColorStop(0, 'rgba(255, 255, 255, 1)'); // No darkening in center
+                    // Edges get darker/redder as heat intensifies
+                    vignette.addColorStop(1, `rgba(${255 - (easedProgress*100)}, ${255 - (easedProgress*200)}, ${255 - (easedProgress*255)}, 1)`);
+                    
+                    this.ctx.fillStyle = vignette;
+                    this.ctx.fillRect(0, 0, this.width, this.height);
+                }
+            }
+        }
+
+        // Initialize application on load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Start text fade-in observers
+            const observer = new ScrollObserver();
+            
+            // Initialize the scroll-tied canvas rendering engine
+            const renderer = new ScrollTiedRenderer('scroll-canvas');
+        });
+    </script>
+</body>
+</html>
